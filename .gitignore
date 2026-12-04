@@ -1,0 +1,18 @@
+# Dependencies & Build outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Portable runtime binaries & user data (kept out of git)
+bin/
+data/
+etc/
+www/
+logs/
+himserv.config.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

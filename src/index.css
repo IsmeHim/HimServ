@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: #0d1117;
+    color: #e6edf3;
+    user-select: none;
+  }
+}
+
+/* Custom sleek dark scrollbar for Log Drawer */
+.himserv-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.himserv-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.himserv-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+.himserv-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Cute tactile bouncy button micro-interaction */
+.btn-tactile {
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 120ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+}
