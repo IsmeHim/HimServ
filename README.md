@@ -1,123 +1,116 @@
 # HimServ — Portable Local Web Development Control Panel
 
-**HimServ** คือแอปพลิเคชัน Desktop สำหรับ Windows ที่ช่วยจำลองสภาพแวดล้อมการพัฒนาเว็บ (Local Web Development Control Panel สไตล์ Laragon) ที่ทำงานเร็ว น้ำหนักเบา ย้ายโฟลเดอร์ได้อิสระ (Portable) และมีหน้าตาโทนมืด (Dark Mode) ที่สะอาดตา
+**HimServ** คือโปรแกรมจำลองสภาพแวดล้อมการพัฒนาเว็บ (Local Web Development Control Panel สไตล์ Laragon) สำหรับ Windows ที่ทำงานเร็ว น้ำหนักเบา พกพาได้ (Portable) และมีหน้าตาโทนมืด (Dark Mode) ที่สะอาดตา
 
-สร้างด้วย **Rust + Tauri v2** (Backend) และ **React 19 + TypeScript + Vite + Tailwind CSS v4** (Frontend)
+มาพร้อมชุดเครื่องมือครบในตัว: **Apache + PHP 8 + MySQL + phpMyAdmin + Mailpit**
 
----
-
-## ฟีเจอร์หลัก
-
-- **Portable Architecture:** ย้ายโฟลเดอร์โปรแกรมไปไว้ที่ไดรฟ์ไหนก็ได้ โปรแกรมจะสร้างและอัปเดตไฟล์ `httpd.conf` และ `my.ini` ให้อัตโนมัติตามตำแหน่งโฟลเดอร์ปัจจุบัน
-- **Background Process Management:** รัน Apache, MySQL และ Mailpit แบบเบื้องหลังโดยไม่มีหน้าต่างจอดำ (CMD) เด้งขึ้นมา (`CREATE_NO_WINDOW`)
-- **MySQL Auto-Initialize & Graceful Shutdown:**
-  - หาก `/data/mysql` ว่างเปล่า จะรัน `mysqld.exe --initialize-insecure` ให้อัตโนมัติในครั้งแรก (เข้าใช้งาน `root` โดยไม่ต้องใส่รหัสผ่าน)
-  - สั่งปิด MySQL อย่างปลอดภัยด้วย `mysqladmin.exe -u root shutdown` และปิด Child Process ทั้งหมดอัตโนมัติเมื่อปิดหน้าต่างโปรแกรม
-- **Port Availability Checker:** ตรวจสอบพอร์ต `80`, `3306`, `1025`, `8025` ก่อนเริ่มทำงาน พร้อมแจ้งเตือนทันทีหากพอร์ตไม่ว่าง
-- **Quick Actions & Dev Terminal:** ปุ่มลัดเปิด `http://localhost`, `http://localhost/phpmyadmin`, `http://127.0.0.1:8025`, โฟลเดอร์ `/www` และเปิด Windows Terminal/PowerShell ที่เพิ่ม `PATH` ของ PHP, MySQL, Mailpit ให้อัตโนมัติ
-- **Real-time Console Drawer:** ดู Log และ Error จากแต่ละ Service แบบเรียลไทม์
+[![Download Latest Release](https://img.shields.io/badge/Download-HimServ_Portable_(Windows_x64)-10b981?style=for-the-badge&logo=windows)](https://github.com/IsmeHim/HimServ/releases/latest)
 
 ---
 
-## โครงสร้างโฟลเดอร์แบบพกพา (Portable Directory Structure)
+## ดาวน์โหลดและเริ่มใช้งานใน 3 ขั้นตอน (สำหรับผู้ใช้ทั่วไป)
 
-วางโฟลเดอร์เหล่านี้ไว้ที่ตำแหน่งเดียวกับ `HimServ.exe` (หรือโฟลเดอร์หลักที่คุณเลือกจากปุ่ม Root Path ในโปรแกรม):
+ไม่ต้องติดตั้งโปรแกรมลง Windows และไม่ต้องตั้งค่า Path เอง:
+
+1. **ดาวน์โหลดไฟล์พร้อมใช้งาน (All-in-One ZIP):**
+   กดที่ปุ่มสีเขียวด้านบน หรือเข้าไปที่หน้า [**GitHub Releases ล่าสุด**](https://github.com/IsmeHim/HimServ/releases/latest) แล้วดาวน์โหลดไฟล์ `HimServ-vX.X.X-Portable-Win64.zip`
+2. **แตกไฟล์ (Extract):**
+   แตกไฟล์ไปวางไว้ที่โฟลเดอร์ที่ต้องการ เช่น `C:\HimServ\` หรือ `D:\Tools\HimServ\` *(แนะนำไม่ให้มีเว้นวรรคหรือภาษาไทยในชื่อโฟลเดอร์)*
+3. **เปิดใช้งานทันที:**
+   ดับเบิลคลิกไฟล์ **`himserv.exe`** แล้วกดปุ่ม **"Start All"** สีเขียวมุมขวาบนได้เลย!
+
+---
+
+## คู่มือการใช้งาน HimServ
+
+### 1. วางโปรเจกต์เว็บไซต์ (`/www`)
+- กดปุ่ม **Root** ที่แถบด้านล่างเพื่อเปิดโฟลเดอร์ `www/`
+- วางโฟลเดอร์โปรเจกต์ของคุณไว้ข้างใน เช่น `www/my-shop/`
+- กดปุ่ม **Web** หรือเปิดเบราว์เซอร์ไปที่ `http://localhost/my-shop`
+
+### 2. การใช้งานฐานข้อมูล MySQL และ phpMyAdmin
+- เมื่อกด Start MySQL **ครั้งแรก** โปรแกรมจะสร้างฐานข้อมูลเริ่มต้นใน `data/mysql/` ให้อัตโนมัติ (รอประมาณ 3–5 วินาที)
+- ข้อมูลการเชื่อมต่อฐานข้อมูลเริ่มต้น:
+  - **Host:** `127.0.0.1` หรือ `localhost`
+  - **Port:** `3306`
+  - **Username:** `root`
+  - **Password:** *(ปล่อยว่าง)*
+- กดปุ่ม **Database** ด้านล่างเพื่อเปิดหน้าจัดการฐานข้อมูล **phpMyAdmin** (`http://localhost/phpmyadmin`) ได้ทันที
+
+### 3. ทดสอบรับ-ส่งอีเมลด้วย Mailpit (ไม่ต้องใช้อีเมลจริง)
+เมื่อเปิด **Mailpit** ระบบจะดักจับอีเมลทั้งหมดที่ส่งออกจากโปรเจกต์ของคุณมาแสดงในกล่องจดหมายจำลอง:
+- **หน้าดูอีเมล (Web UI):** กดปุ่ม **Mailpit** ด้านล่าง หรือเปิด `http://127.0.0.1:8025`
+- **ตัวอย่างการตั้งค่าใน Laravel (`.env`):**
+  ```env
+  MAIL_MAILER=smtp
+  MAIL_HOST=127.0.0.1
+  MAIL_PORT=1025
+  MAIL_USERNAME=null
+  MAIL_PASSWORD=null
+  MAIL_ENCRYPTION=null
+  ```
+
+### 4. การใช้ Dev Terminal (พร้อมคำสั่ง `php` และ `mysql`)
+- กดปุ่ม **Terminal** ที่แถบด้านล่าง โปรแกรมจะเปิด Windows Terminal (หรือ PowerShell) ที่โฟลเดอร์ `www/` พร้อมเพิ่ม `PATH` ของ PHP, MySQL และ Mailpit ให้เฉพาะหน้าต่างนั้นทันที
+- สามารถพิมพ์คำสั่ง `php -v`, `php artisan serve` หรือ `mysql -u root` ได้เลยโดยไม่ต้องตั้งค่า Environment Variable ของ Windows
+
+### 5. การแก้ปัญหาเบื้องต้น (Troubleshooting)
+- **แจ้งเตือน "พอร์ต 80 หรือ 3306 ไม่ว่าง":** แสดงว่ามีโปรแกรมอื่น (เช่น XAMPP, Laragon, IIS หรือ MySQL ตัวอื่น) กำลังเปิดใช้งานพอร์ตนั้นอยู่ ให้ปิดโปรแกรมนั้นก่อนแล้วกด Start ใหม่อีกครั้ง
+- **Windows Defender Firewall เด้งถามตอนเปิดครั้งแรก:** กด **Allow access** (อนุญาตบน Private networks) เพื่อให้ Apache และ MySQL ทำงานบนเครื่องได้
+- **ย้ายโฟลเดอร์ไปไดรฟ์อื่นได้ไหม?** ได้เลย! แค่กด **Stop All** แล้วปิดโปรแกรม จากนั้นย้ายโฟลเดอร์ `HimServ` ทั้งก้อนไปที่ใหม่ได้เลย โปรแกรมจะสร้างไฟล์ `httpd.conf` และ `my.ini` ใหม่ตามตำแหน่งปัจจุบันให้อัตโนมัติ
+
+---
+
+## โครงสร้างโฟลเดอร์แบบพกพา (Portable Architecture)
 
 ```text
 HimServ/
+├── himserv.exe            # ตัวโปรแกรม HimServ
 ├── bin/
-│   ├── apache/            # ไฟล์จาก Apache Lounge (เช่น bin/httpd.exe, modules/, conf/)
-│   ├── php/               # ไฟล์จาก PHP Thread Safe (php-cgi.exe, php8apache2_4.dll, php.ini)
-│   ├── mysql/             # ไฟล์จาก MySQL Community ZIP (bin/mysqld.exe, bin/mysqladmin.exe, my.ini)
-│   └── mailpit/           # ไฟล์ mailpit.exe
+│   ├── apache/            # Apache Lounge (bin/httpd.exe, modules/, conf/)
+│   ├── php/               # PHP 8 Thread Safe (php-cgi.exe, php8apache2_4.dll, php.ini)
+│   ├── mysql/             # MySQL Community ZIP (bin/mysqld.exe, bin/mysqladmin.exe)
+│   └── mailpit/           # Mailpit (mailpit.exe)
 ├── etc/
 │   └── apps/
-│       └── phpMyAdmin/    # ไฟล์เว็บทั้งหมดของ phpMyAdmin (index.php อยู่ในโฟลเดอร์นี้)
+│       └── phpMyAdmin/    # ไฟล์เว็บของ phpMyAdmin
 ├── data/
-│   └── mysql/             # โฟลเดอร์เก็บข้อมูลฐานข้อมูล MySQL (ปล่อยว่างไว้สำหรับการรันครั้งแรก)
-├── www/                   # โฟลเดอร์หลักสำหรับเก็บโปรเจกต์เว็บไซต์ของคุณ
-└── logs/                  # ไฟล์ Log ของ Apache และ MySQL (สร้างให้อัตโนมัติ)
+│   └── mysql/             # ข้อมูลฐานข้อมูล MySQL (สร้างอัตโนมัติเมื่อรันครั้งแรก)
+├── www/                   # โฟลเดอร์เก็บโปรเจกต์เว็บไซต์
+└── logs/                  # ไฟล์ Log ของ Apache และ MySQL
 ```
 
 ---
 
-## ลิงก์ดาวน์โหลดและวิธีติดตั้งไฟล์ `.zip` ทั้ง 5 ตัว
+## สำหรับนักพัฒนา (Build เอง & แพ็กไฟล์แจกบน GitHub Releases)
 
-### 1. Apache (Apache Lounge — Win64)
-- **ดาวน์โหลด:** https://www.apachelounge.com/download/
-- **ไฟล์ที่เลือก:** `httpd-2.4.xx-xxxxxx-Win64-VS17.zip` (แนะนำติดตั้ง Microsoft Visual C++ Redistributable x64 ด้วยหากยังไม่มี)
-- **วิธีวางไฟล์:**
-  1. แตกไฟล์ `.zip` จะพบโฟลเดอร์ `Apache24`
-  2. คัดลอก **ไฟล์และโฟลเดอร์ทั้งหมดข้างใน `Apache24`** (`bin/`, `conf/`, `modules/` ฯลฯ) มาวางไว้ที่ `bin/apache/`
-  3. ตรวจสอบให้มีไฟล์ `bin/apache/bin/httpd.exe` *(หมายเหตุ: HimServ รองรับทั้ง `bin/apache/bin/httpd.exe` และ `bin/apache/httpd.exe`)*
+### เทคโนโลยีที่ใช้
+- **Backend:** Rust + Tauri v2 (`plugin-opener`, `plugin-shell`, `plugin-dialog`, `plugin-fs`)
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4
 
-### 2. PHP (Windows Thread Safe — x64)
-- **ดาวน์โหลด:** https://windows.php.net/download/
-- **ไฟล์ที่เลือก:** PHP 8.x **VS16/VS17 x64 Thread Safe (ZIP)** *(สำคัญ: ต้องเป็นเวอร์ชัน **Thread Safe** เท่านั้น เพื่อให้มีไฟล์ `php8apache2_4.dll`)*
-- **วิธีวางไฟล์:**
-  1. แตกไฟล์ `.zip` ทั้งหมดมาวางไว้ที่ `bin/php/`
-  2. ตรวจสอบให้มีไฟล์ `bin/php/php-cgi.exe` และ `bin/php/php8apache2_4.dll`
-  3. คัดลอกไฟล์ `php.ini-development` แล้วเปลี่ยนชื่อเป็น `php.ini`
-  4. เปิด `bin/php/php.ini` และเอาเครื่องหมาย `;` หน้าบรรทัดเหล่านี้ออกเพื่อให้ใช้กับ MySQL และ phpMyAdmin ได้สมบูรณ์:
-     ```ini
-     extension_dir = "ext"
-     extension=curl
-     extension=mbstring
-     extension=mysqli
-     extension=openssl
-     extension=pdo_mysql
-     ```
-
-### 3. MySQL Community Server (ZIP Archive)
-- **ดาวน์โหลด:** https://dev.mysql.com/downloads/mysql/
-- **ไฟล์ที่เลือก:** Select Operating System: **Microsoft Windows** → ดาวน์โหลด **Windows (x86, 64-bit), ZIP Archive**
-- **วิธีวางไฟล์:**
-  1. แตกไฟล์ `.zip` จะได้โฟลเดอร์ `mysql-8.x.xx-winx64`
-  2. คัดลอก **ไฟล์และโฟลเดอร์ทั้งหมดข้างใน** (`bin/`, `lib/`, `share/` ฯลฯ) มาวางไว้ที่ `bin/mysql/`
-  3. ตรวจสอบให้มีไฟล์ `bin/mysql/bin/mysqld.exe` และ `bin/mysql/bin/mysqladmin.exe`
-  4. ปล่อยโฟลเดอร์ `data/mysql/` ให้ว่างไว้ เมื่อกด **Start MySQL** ครั้งแรก HimServ จะสร้างฐานข้อมูลเริ่มต้นให้เองอัตโนมัติ (Username: `root`, Password: *ว่าง*)
-
-### 4. phpMyAdmin
-- **ดาวน์โหลด:** https://www.phpmyadmin.net/downloads/
-- **ไฟล์ที่เลือก:** `phpMyAdmin-5.x.x-all-languages.zip`
-- **วิธีวางไฟล์:**
-  1. แตกไฟล์ `.zip` และคัดลอกไฟล์ทั้งหมดข้างในมาวางไว้ที่ `etc/apps/phpMyAdmin/` (ให้มีไฟล์ `etc/apps/phpMyAdmin/index.php`)
-  2. *(แนะนำ)* คัดลอก `config.sample.inc.php` เป็น `config.inc.php` แล้วตั้งค่าดังนี้เพื่อให้ล็อกอิน `root` แบบไม่ใส่รหัสผ่านได้ทันที:
-     ```php
-     $cfg['blowfish_secret'] = 'himserv_local_dev_secret_key_32chars_min';
-     $cfg['Servers'][$i]['AllowNoPassword'] = true;
-     ```
-  3. เข้าใช้งานได้ทันทีที่ `http://localhost/phpmyadmin`
-
-### 5. Mailpit (Local Email Testing)
-- **ดาวน์โหลด:** https://github.com/axllent/mailpit/releases/latest
-- **ไฟล์ที่เลือก:** `mailpit-windows-amd64.zip`
-- **วิธีวางไฟล์:**
-  1. แตกไฟล์ `.zip` แล้วนำไฟล์ `mailpit.exe` มาวางไว้ที่ `bin/mailpit/mailpit.exe`
-  2. เมื่อกด Start Mailpit ระบบจะรัน:
-     - **SMTP Server:** `127.0.0.1:1025` (นำไปตั้งค่าใน `.env` ของ Laravel / Symfony / PHPMailer)
-     - **Web UI (Inbox):** `http://127.0.0.1:8025`
-
----
-
-## การพัฒนาและ Build โปรแกรม
-
-### สิ่งที่ต้องมีในเครื่องพัฒนา (Prerequisites)
+### สิ่งที่ต้องติดตั้งในเครื่องพัฒนา
 1. **Node.js** v20+ (`npm`)
-2. **Rust Toolchain** ล่าสุด (ติดตั้งผ่าน https://rustup.rs/)
-3. **Visual Studio C++ Build Tools** (Desktop development with C++) และ **WebView2** (มีมาให้แล้วบน Windows 10/11)
+2. **Rust Toolchain** (https://rustup.rs/)
+3. **Visual Studio Build Tools** (เลือก Workload: `Desktop development with C++`)
 
-### คำสั่งใช้งาน
+### ลิงก์ดาวน์โหลด 5 ไฟล์ Binary (สำหรับตั้งชุดทดสอบที่ `C:\HimServ\`)
+1. **Apache Lounge (Win64 VS17/VS18):** https://www.apachelounge.com/download/ → แตกเนื้อหาข้างใน `Apache24/` ไปวางใน `C:\HimServ\bin\apache\`
+2. **PHP 8 (x64 Thread Safe ZIP):** https://windows.php.net/download/ → แตกไฟล์ไปวางใน `C:\HimServ\bin\php\` (คัดลอก `php.ini-development` เป็น `php.ini` และเปิด `extension=mysqli`, `pdo_mysql`, `mbstring`, `openssl`, `curl`)
+3. **MySQL Community Server (Windows x64 ZIP Archive):** https://dev.mysql.com/downloads/mysql/ → แตกเนื้อหาไปวางใน `C:\HimServ\bin\mysql\`
+4. **phpMyAdmin (All Languages ZIP):** https://www.phpmyadmin.net/downloads/ → แตกไฟล์ไปวางใน `C:\HimServ\etc\apps\phpMyAdmin\`
+5. **Mailpit (Windows amd64 ZIP):** https://github.com/axllent/mailpit/releases/latest → วาง `mailpit.exe` ใน `C:\HimServ\bin\mailpit\`
+
+### คำสั่งพัฒนาและสร้างไฟล์แพ็กแจก (Release)
 
 ```powershell
 # 1. ติดตั้ง Dependencies ฝั่ง Frontend
 npm install
 
-# 2. รันโหมดพัฒนา (Dev Mode)
+# 2. รันโหมดพัฒนา (จะชี้ไปที่ C:\HimServ\ อัตโนมัติหากมีอยู่แล้ว หรือกำหนดผ่าน $env:HIMSERV_ROOT)
 npm run tauri dev
 
-# 3. Build เป็นไฟล์ติดตั้ง / Portable EXE สำหรับ Windows
-npm run tauri build
+# 3. Build + แพ็กไฟล์ Portable ZIP พร้อมอัปโหลดขึ้น GitHub Releases ในคำสั่งเดียว
+npm run package
 ```
 
-ไฟล์ `.exe` ที่ Build เสร็จแล้วจะอยู่ที่ `src-tauri/target/release/himserv.exe` สามารถนำไปวางคู่กับโฟลเดอร์ `bin/`, `etc/`, `data/`, `www/` เพื่อใช้งานแบบพกพาได้ทันที
+คำสั่ง `npm run package` จะสร้างไฟล์ **`dist-release/HimServ-vX.X.X-Portable-Win64.zip`** ที่รวม `himserv.exe` พร้อมทั้ง 5 ตัว (โดยไม่ติดข้อมูลฐานข้อมูลส่วนตัวใน `data/mysql/`) เพื่อให้คุณนำไปอัปโหลดที่หน้า **GitHub → Releases → Draft a new release** ได้ทันที

@@ -1,6 +1,7 @@
 # Dependencies & Build outputs
 node_modules/
 dist/
+dist-release/
 src-tauri/target/
 
 # Portable runtime binaries & user data (kept out of git)

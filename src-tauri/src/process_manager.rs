@@ -124,7 +124,15 @@ fn config_file_path() -> PathBuf {
 }
 
 fn detect_default_root_path() -> PathBuf {
-    // 1. Check persisted config next to executable
+    // 1. Explicit environment variable override (handy for custom dev setups)
+    if let Ok(env_root) = std::env::var("HIMSERV_ROOT") {
+        let p = PathBuf::from(env_root.trim());
+        if p.exists() {
+            return p;
+        }
+    }
+
+    // 2. Check persisted config next to executable
     let cfg_path = config_file_path();
     if let Ok(content) = fs::read_to_string(&cfg_path) {
         if let Ok(parsed) = serde_json::from_str::<PersistedConfig>(&content) {
@@ -135,11 +143,18 @@ fn detect_default_root_path() -> PathBuf {
         }
     }
 
-    // 2. Fallback to executable directory (or workspace root during `cargo/tauri dev`)
+    // 3. Detect executable directory:
+    //    - In production (portable release), always use the folder where `himserv.exe` sits.
+    //    - In `cargo/tauri dev` (target\debug), prefer `C:\HimServ` if it already has `bin\`
+    //      so runtime binaries stay cleanly separated from the source code repository.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             let dir_str = exe_dir.to_string_lossy().to_lowercase();
             if dir_str.contains("target\\debug") || dir_str.contains("target\\release") {
+                let default_portable = PathBuf::from(r"C:\HimServ");
+                if default_portable.join("bin").is_dir() {
+                    return default_portable;
+                }
                 if let Ok(cwd) = std::env::current_dir() {
                     if cwd.ends_with("src-tauri") {
                         if let Some(parent) = cwd.parent() {
@@ -168,6 +183,7 @@ pub fn save_root_path_config(root: &Path) {
 impl AppState {
     pub fn new() -> Self {
         let root_path = detect_default_root_path();
+        let _ = ensure_portable_directories(&root_path);
         let mut logs = Vec::new();
         logs.push(LogEntry {
             timestamp: Local::now().format("%H:%M:%S").to_string(),
