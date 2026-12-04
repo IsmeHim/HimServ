@@ -452,9 +452,14 @@ pub fn start_service(
             );
 
             let apache_root = resolve_apache_root(&root);
+            let php_dir = root.join("bin").join("php");
+            let current_path = std::env::var("PATH").unwrap_or_default();
+            let apache_path_env = format!("{};{}", php_dir.display(), current_path);
+
             let mut cmd = Command::new(&httpd_exe);
             cmd.arg("-f")
                 .arg(&conf_path)
+                .env("PATH", apache_path_env)
                 .current_dir(&apache_root)
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());

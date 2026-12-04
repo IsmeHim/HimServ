@@ -151,8 +151,101 @@ pub fn find_php_apache_dll(root: &Path) -> Option<PathBuf> {
     }
 }
 
+/// Synchronizes `bin/php/php.ini` with the current portable `extension_dir` and required extensions.
+pub fn sync_php_ini(root: &Path) -> Result<(), String> {
+    let php_dir = root.join("bin").join("php");
+    if !php_dir.is_dir() {
+        return Ok(());
+    }
+
+    let ini_path = php_dir.join("php.ini");
+    if !ini_path.is_file() {
+        let dev_ini = php_dir.join("php.ini-development");
+        let prod_ini = php_dir.join("php.ini-production");
+        if dev_ini.is_file() {
+            fs::copy(&dev_ini, &ini_path)
+                .map_err(|e| format!("ไม่สามารถคัดลอก php.ini-development: {}", e))?;
+        } else if prod_ini.is_file() {
+            fs::copy(&prod_ini, &ini_path)
+                .map_err(|e| format!("ไม่สามารถคัดลอก php.ini-production: {}", e))?;
+        } else {
+            return Ok(());
+        }
+    }
+
+    let raw = fs::read_to_string(&ini_path)
+        .map_err(|e| format!("ไม่สามารถอ่านไฟล์ php.ini: {}", e))?;
+    // Strip UTF-8 BOM if present
+    let content = raw.trim_start_matches('\u{feff}');
+    let ext_dir_str = to_forward_slashes(&php_dir.join("ext"));
+    let target_ext_line = format!("extension_dir = \"{}\"", ext_dir_str);
+
+    let required_exts = [
+        "curl",
+        "exif",
+        "fileinfo",
+        "gd",
+        "intl",
+        "mbstring",
+        "mysqli",
+        "openssl",
+        "pdo_mysql",
+        "pdo_sqlite",
+        "sqlite3",
+        "zip",
+    ];
+    let mut updated_ext_dir = false;
+    let mut out_lines: Vec<String> = Vec::new();
+
+    for line in content.lines() {
+        let trimmed = line.trim();
+
+        // Update active or Windows-default extension_dir line to full portable path
+        if trimmed == ";extension_dir = \"ext\""
+            || (trimmed.starts_with("extension_dir") && trimmed.contains('='))
+        {
+            if !updated_ext_dir {
+                out_lines.push(target_ext_line.clone());
+                updated_ext_dir = true;
+            }
+            continue;
+        }
+
+        // Suppress PHP 8.6 deprecation banners in tools like phpMyAdmin
+        if trimmed == "error_reporting = E_ALL" {
+            out_lines.push("error_reporting = E_ALL & ~E_DEPRECATED".to_string());
+            continue;
+        }
+
+        // Enable essential extensions for MySQL & phpMyAdmin
+        let mut matched_ext = false;
+        for ext in required_exts {
+            if trimmed == format!(";extension={}", ext) {
+                out_lines.push(format!("extension={}", ext));
+                matched_ext = true;
+                break;
+            }
+        }
+        if matched_ext {
+            continue;
+        }
+
+        out_lines.push(line.to_string());
+    }
+
+    if !updated_ext_dir {
+        out_lines.push(target_ext_line);
+    }
+
+    fs::write(&ini_path, out_lines.join("\r\n"))
+        .map_err(|e| format!("ไม่สามารถบันทึกไฟล์ php.ini: {}", e))?;
+
+    Ok(())
+}
+
 /// Dynamically generates Apache's `httpd.conf` with portable paths, PHP module, and phpMyAdmin alias.
 pub fn generate_apache_config(root: &Path) -> Result<PathBuf, String> {
+    let _ = sync_php_ini(root);
     let apache_root = resolve_apache_root(root);
     let conf_dir = apache_root.join("conf");
     let logs_dir = root.join("logs");
