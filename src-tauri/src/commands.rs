@@ -1,9 +1,9 @@
 use crate::config_generator::{ensure_portable_directories, resolve_apache_root, resolve_mysql_base};
 use crate::port_checker::{check_all_ports, PortCheckResult};
 use crate::process_manager::{
-    emit_status, push_log, reload_apache as pm_reload_apache, save_root_path_config,
-    start_service as pm_start_service, stop_service as pm_stop_service, LogEntry, ServiceKind,
-    SharedState, SystemSnapshot,
+    emit_status, is_unsafe_root_dir, push_log, reload_apache as pm_reload_apache,
+    save_root_path_config, start_service as pm_start_service, stop_service as pm_stop_service,
+    LogEntry, ServiceKind, SharedState, SystemSnapshot,
 };
 use std::path::PathBuf;
 use std::process::Command;
@@ -38,6 +38,12 @@ pub fn set_root_path(
     let new_root = PathBuf::from(path.trim());
     if !new_root.exists() {
         return Err(format!("ไม่พบโฟลเดอร์: {}", new_root.display()));
+    }
+    if is_unsafe_root_dir(&new_root) {
+        return Err(
+            "ไม่แนะนำให้เลือก Desktop หรือ Downloads เป็นโฟลเดอร์หลัก กรุณาเลือกโฟลเดอร์เฉพาะ เช่น C:\\HimServ"
+                .to_string(),
+        );
     }
 
     {

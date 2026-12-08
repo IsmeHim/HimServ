@@ -114,7 +114,33 @@ fn apply_no_window(cmd: &mut Command) {
     }
 }
 
+fn is_unsafe_auto_create_dir(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .map(|name| {
+            let lower = name.to_lowercase();
+            lower == "desktop" || lower == "downloads"
+        })
+        .unwrap_or(false)
+}
+
+fn has_himserv_binaries(path: &Path) -> bool {
+    find_httpd_exe(path).is_some()
+        || find_mysql_exe(path, "mysqld.exe").is_some()
+        || find_mailpit_exe(path).is_some()
+}
+
+pub fn is_unsafe_root_dir(path: &Path) -> bool {
+    is_unsafe_auto_create_dir(path)
+}
+
 fn config_file_path() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("HimServ").join("config.json");
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             return dir.join(CONFIG_FILE_NAME);
@@ -132,65 +158,95 @@ fn detect_default_root_path() -> PathBuf {
         }
     }
 
-    // 2. Check persisted config next to executable
+    let exe_dir_opt = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|p| p.to_path_buf()));
+
+    let is_dev_target = exe_dir_opt
+        .as_ref()
+        .map(|d| {
+            let s = d.to_string_lossy().to_lowercase();
+            s.contains("target\\debug") || s.contains("target\\release")
+        })
+        .unwrap_or(false);
+
+    // 2. True Portable priority: if running a release exe next to real HimServ binaries, use that folder immediately.
+    if !is_dev_target {
+        if let Some(ref exe_dir) = exe_dir_opt {
+            if has_himserv_binaries(exe_dir) {
+                return exe_dir.clone();
+            }
+        }
+    }
+
+    // 3. Persisted user selection in %APPDATA%\HimServ\config.json (never clutters Desktop!)
     let cfg_path = config_file_path();
     if let Ok(content) = fs::read_to_string(&cfg_path) {
         if let Ok(parsed) = serde_json::from_str::<PersistedConfig>(&content) {
             let p = PathBuf::from(&parsed.root_path);
-            if p.exists() {
+            if p.exists() && !is_unsafe_auto_create_dir(&p) {
                 return p;
             }
         }
     }
 
-    // 3. Detect executable directory:
-    //    - In production (portable release), always use the folder where `himserv.exe` sits.
-    //    - In `cargo/tauri dev` (target\debug), prefer `C:\HimServ` if it already has `bin\`
-    //      so runtime binaries stay cleanly separated from the source code repository.
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(exe_dir) = exe.parent() {
-            let dir_str = exe_dir.to_string_lossy().to_lowercase();
-            if dir_str.contains("target\\debug") || dir_str.contains("target\\release") {
-                let default_portable = PathBuf::from(r"C:\HimServ");
-                if default_portable.join("bin").is_dir() {
-                    return default_portable;
-                }
-                if let Ok(cwd) = std::env::current_dir() {
-                    if cwd.ends_with("src-tauri") {
-                        if let Some(parent) = cwd.parent() {
-                            return parent.to_path_buf();
-                        }
-                    }
-                    return cwd;
+    // 4. Smart fallback: auto-detect C:\HimServ if it already contains binaries
+    let default_portable = PathBuf::from(r"C:\HimServ");
+    if has_himserv_binaries(&default_portable) || default_portable.join("bin").is_dir() {
+        return default_portable;
+    }
+
+    // 5. Dev fallback: workspace root when running via `cargo/tauri dev`
+    if is_dev_target {
+        if let Ok(cwd) = std::env::current_dir() {
+            if cwd.ends_with("src-tauri") {
+                if let Some(parent) = cwd.parent() {
+                    return parent.to_path_buf();
                 }
             }
-            return exe_dir.to_path_buf();
+            return cwd;
         }
     }
 
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    // 6. Final fallback: exe directory (without auto-creating folders on Desktop/Downloads)
+    exe_dir_opt.unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
 
 pub fn save_root_path_config(root: &Path) {
     let cfg = PersistedConfig {
         root_path: root.to_string_lossy().to_string(),
     };
+    let cfg_path = config_file_path();
+    if let Some(parent) = cfg_path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
     if let Ok(json) = serde_json::to_string_pretty(&cfg) {
-        let _ = fs::write(config_file_path(), json);
+        let _ = fs::write(cfg_path, json);
     }
 }
 
 impl AppState {
     pub fn new() -> Self {
         let root_path = detect_default_root_path();
-        let _ = ensure_portable_directories(&root_path);
         let mut logs = Vec::new();
-        logs.push(LogEntry {
-            timestamp: Local::now().format("%H:%M:%S").to_string(),
-            level: "info".to_string(),
-            service: "HimServ".to_string(),
-            message: format!("พร้อมทำงาน — Root Path: {}", root_path.display()),
-        });
+        if is_unsafe_auto_create_dir(&root_path) && !has_himserv_binaries(&root_path) {
+            logs.push(LogEntry {
+                timestamp: Local::now().format("%H:%M:%S").to_string(),
+                level: "warn".to_string(),
+                service: "HimServ".to_string(),
+                message: format!(
+                    "ตรวจพบว่าเปิดจาก {} — กรุณากดปุ่มโฟลเดอร์ด้านบนเพื่อเลือกโฟลเดอร์หลัก (เช่น C:\\HimServ) หรือวาง himserv.exe ไว้ในโฟลเดอร์หลักแล้วสร้าง Shortcut แทน",
+                    root_path.display()
+                ),
+            });
+        } else {
+            logs.push(LogEntry {
+                timestamp: Local::now().format("%H:%M:%S").to_string(),
+                level: "info".to_string(),
+                service: "HimServ".to_string(),
+                message: format!("พร้อมทำงาน — Root Path: {}", root_path.display()),
+            });
+        }
         Self {
             root_path,
             processes: HashMap::new(),
@@ -422,8 +478,10 @@ pub fn start_service(
         guard.root_path.clone()
     };
 
-    // Ensure portable directory tree exists
-    let _ = ensure_portable_directories(&root);
+    // Ensure portable directory tree exists (never pollute Desktop or Downloads)
+    if !is_unsafe_auto_create_dir(&root) {
+        let _ = ensure_portable_directories(&root);
+    }
 
     // Check port availability before spawning
     if let Err(port_err) = check_service_ports(kind.as_id()) {
