@@ -4,7 +4,8 @@
 
 มาพร้อมชุดเครื่องมือครบในตัว: **Apache + PHP 8 + MySQL + phpMyAdmin + Mailpit**
 
-[![Download Latest Release](https://img.shields.io/badge/Download-HimServ_Portable_(Windows_x64)-10b981?style=for-the-badge&logo=windows)](https://github.com/IsmeHim/HimServ/releases/latest)
+[![Download Latest Release](https://img.shields.io/badge/Download-HimServ_v1.0.0_Portable_(Windows_x64)-10b981?style=for-the-badge&logo=windows)](https://github.com/IsmeHim/HimServ/releases/download/v1.0.0/HimServ-v1.0.0-Portable-Win64.zip)
+[![All Releases](https://img.shields.io/badge/GitHub-All_Releases-1f2937?style=for-the-badge&logo=github)](https://github.com/IsmeHim/HimServ/releases/latest)
 
 ---
 
@@ -13,7 +14,7 @@
 ไม่ต้องติดตั้งโปรแกรมลง Windows และไม่ต้องตั้งค่า Path เอง:
 
 1. **ดาวน์โหลดไฟล์พร้อมใช้งาน (All-in-One ZIP):**
-   กดที่ปุ่มสีเขียวด้านบน หรือเข้าไปที่หน้า [**GitHub Releases ล่าสุด**](https://github.com/IsmeHim/HimServ/releases/latest) แล้วดาวน์โหลดไฟล์ `HimServ-vX.X.X-Portable-Win64.zip`
+   กดปุ่มสีเขียวด้านบนเพื่อดาวน์โหลดไฟล์ **`HimServ-v1.0.0-Portable-Win64.zip`** ทันที (หรือดูเวอร์ชันทั้งหมดที่หน้า [**GitHub Releases**](https://github.com/IsmeHim/HimServ/releases/latest))
 2. **แตกไฟล์ (Extract):**
    แตกไฟล์ไปวางไว้ที่โฟลเดอร์ที่ต้องการ เช่น `C:\HimServ\` หรือ `D:\Tools\HimServ\` *(แนะนำไม่ให้มีเว้นวรรคหรือภาษาไทยในชื่อโฟลเดอร์)*
 3. **เปิดใช้งานทันที:**
@@ -83,35 +84,18 @@ HimServ/
 
 ---
 
-## สำหรับนักพัฒนา (Build เอง & แพ็กไฟล์แจกบน GitHub Releases)
+## การปรับแต่งหรือเปลี่ยนเวอร์ชันเอง (Custom / Upgrade Components)
 
-### เทคโนโลยีที่ใช้
-- **Backend:** Rust + Tauri v2 (`plugin-opener`, `plugin-shell`, `plugin-dialog`, `plugin-fs`)
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4
+หากคุณต้องการเปลี่ยนหรืออัปเดตเวอร์ชันของ **Apache, PHP, MySQL, phpMyAdmin หรือ Mailpit** ด้วยตัวเอง ให้กด **Stop All** ในโปรแกรม HimServ ก่อน จากนั้นดาวน์โหลดไฟล์ `.zip` เวอร์ชันที่ต้องการแล้วนำไปวางแทนที่ตามโฟลเดอร์ด้านล่าง:
 
-### สิ่งที่ต้องติดตั้งในเครื่องพัฒนา
-1. **Node.js** v20+ (`npm`)
-2. **Rust Toolchain** (https://rustup.rs/)
-3. **Visual Studio Build Tools** (เลือก Workload: `Desktop development with C++`)
+| โปรแกรม | ลิงก์ดาวน์โหลดอย่างเป็นทางการ | ไฟล์ที่เลือก | ตำแหน่งโฟลเดอร์ที่นำไปวาง |
+|---|---|---|---|
+| **Apache** | [Apache Lounge](https://www.apachelounge.com/download/) | `Win64 VS17/VS18 (.zip)` | แตกไฟล์ทั้งหมดข้างใน `Apache24/` ไปวางใน **`bin/apache/`** *(ให้มี `bin/apache/bin/httpd.exe`)* |
+| **PHP** | [PHP for Windows](https://windows.php.net/download/) | **x64 Thread Safe (ZIP)** *(ต้องเป็น Thread Safe เท่านั้น)* | แตกไฟล์ทั้งหมดไปวางใน **`bin/php/`** *(ให้มี `bin/php/php8apache2_4.dll`)* |
+| **MySQL** | [MySQL Community](https://dev.mysql.com/downloads/mysql/) | `Windows (x86, 64-bit), ZIP Archive` | แตกไฟล์ทั้งหมดข้างในไปวางใน **`bin/mysql/`** *(ให้มี `bin/mysql/bin/mysqld.exe`)* |
+| **phpMyAdmin** | [phpMyAdmin](https://www.phpmyadmin.net/downloads/) | `all-languages.zip` | แตกไฟล์ทั้งหมดไปวางใน **`etc/apps/phpMyAdmin/`** *(ให้มี `index.php`)* |
+| **Mailpit** | [Mailpit Releases](https://github.com/axllent/mailpit/releases/latest) | `mailpit-windows-amd64.zip` | แตกแล้วนำ `mailpit.exe` ไปวางใน **`bin/mailpit/mailpit.exe`** |
 
-### ลิงก์ดาวน์โหลด 5 ไฟล์ Binary (สำหรับตั้งชุดทดสอบที่ `C:\HimServ\`)
-1. **Apache Lounge (Win64 VS17/VS18):** https://www.apachelounge.com/download/ → แตกเนื้อหาข้างใน `Apache24/` ไปวางใน `C:\HimServ\bin\apache\`
-2. **PHP 8 (x64 Thread Safe ZIP):** https://windows.php.net/download/ → แตกไฟล์ไปวางใน `C:\HimServ\bin\php\` (คัดลอก `php.ini-development` เป็น `php.ini` และเปิด `extension=mysqli`, `pdo_mysql`, `mbstring`, `openssl`, `curl`)
-3. **MySQL Community Server (Windows x64 ZIP Archive):** https://dev.mysql.com/downloads/mysql/ → แตกเนื้อหาไปวางใน `C:\HimServ\bin\mysql\`
-4. **phpMyAdmin (All Languages ZIP):** https://www.phpmyadmin.net/downloads/ → แตกไฟล์ไปวางใน `C:\HimServ\etc\apps\phpMyAdmin\`
-5. **Mailpit (Windows amd64 ZIP):** https://github.com/axllent/mailpit/releases/latest → วาง `mailpit.exe` ใน `C:\HimServ\bin\mailpit\`
-
-### คำสั่งพัฒนาและสร้างไฟล์แพ็กแจก (Release)
-
-```powershell
-# 1. ติดตั้ง Dependencies ฝั่ง Frontend
-npm install
-
-# 2. รันโหมดพัฒนา (จะชี้ไปที่ C:\HimServ\ อัตโนมัติหากมีอยู่แล้ว หรือกำหนดผ่าน $env:HIMSERV_ROOT)
-npm run tauri dev
-
-# 3. Build + แพ็กไฟล์ Portable ZIP พร้อมอัปโหลดขึ้น GitHub Releases ในคำสั่งเดียว
-npm run package
-```
-
-คำสั่ง `npm run package` จะสร้างไฟล์ **`dist-release/HimServ-vX.X.X-Portable-Win64.zip`** ที่รวม `himserv.exe` พร้อมทั้ง 5 ตัว (โดยไม่ติดข้อมูลฐานข้อมูลส่วนตัวใน `data/mysql/`) เพื่อให้คุณนำไปอัปโหลดที่หน้า **GitHub → Releases → Draft a new release** ได้ทันที
+### ข้อแนะนำเพิ่มเติมเมื่อเปลี่ยนเวอร์ชัน
+- **เปลี่ยนเวอร์ชัน PHP:** ไม่ต้องแก้ `php.ini` เอง — เมื่อกด **Start** หรือ **Reload Apache** โปรแกรม HimServ จะตั้งค่า `extension_dir` และเปิด Extension มาตรฐาน (`mysqli`, `pdo_mysql`, `fileinfo`, `gd`, `intl`, `zip`, `curl`, `openssl`, `mbstring`) ให้อัตโนมัติ
+- **เปลี่ยนเวอร์ชัน MySQL ข้ามรุ่นใหญ่:** แนะนำให้ **Export ฐานข้อมูล (`.sql`)** เก็บไว้ก่อน หากต้องการเริ่มฐานข้อมูลใหม่สะอาดๆ ให้สำรองแล้วล้างโฟลเดอร์ `data/mysql/` ก่อนกด Start MySQL เพื่อให้ระบบ Auto-Initialize ใหม่ครับ
