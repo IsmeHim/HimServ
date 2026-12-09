@@ -12,6 +12,9 @@ www/
 logs/
 himserv.config.json
 
+# Private developer notes (excluded from git & release packages)
+DEV_GUIDE.md
+
 # OS & Editor
 .DS_Store
 Thumbs.db
