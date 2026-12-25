@@ -11,10 +11,17 @@ export interface ServiceStatusInfo {
 }
 
 export interface SystemSnapshot {
+  app_version: string;
+  php_version: string | null;
   root_path: string;
   services: ServiceStatusInfo[];
   all_running: boolean;
   any_running: boolean;
+}
+
+export interface UpdateInfo {
+  latestVersion: string;
+  downloadUrl: string;
 }
 
 export interface LogEntry {

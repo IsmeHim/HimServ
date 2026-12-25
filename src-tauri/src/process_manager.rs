@@ -88,6 +88,8 @@ pub struct ServiceStatusInfo {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SystemSnapshot {
+    pub app_version: String,
+    pub php_version: Option<String>,
     pub root_path: String,
     pub services: Vec<ServiceStatusInfo>,
     pub all_running: bool,
@@ -101,6 +103,7 @@ struct PersistedConfig {
 
 pub struct AppState {
     pub root_path: PathBuf,
+    pub php_version: Option<String>,
     pub processes: HashMap<ServiceKind, Child>,
     pub logs: Vec<LogEntry>,
 }
@@ -225,9 +228,36 @@ pub fn save_root_path_config(root: &Path) {
     }
 }
 
+/// Detects exact PHP version (e.g., "8.6.0") from `bin/php/php.exe` or `php-cgi.exe` without popping a console window.
+pub fn detect_php_version(root: &Path) -> Option<String> {
+    let php_dir = root.join("bin").join("php");
+    let candidates = [php_dir.join("php.exe"), php_dir.join("php-cgi.exe")];
+    let exe = candidates.into_iter().find(|p| p.is_file())?;
+
+    let mut cmd = Command::new(exe);
+    cmd.arg("-v")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    apply_no_window(&mut cmd);
+
+    let output = cmd.output().ok()?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    // Example line: "PHP 8.6.0 (cli) (built: ...)" or "PHP 8.6.0 (cgi-fcgi) ..."
+    let first_line = stdout.lines().next()?.trim();
+    let mut parts = first_line.split_whitespace();
+    if parts.next()?.eq_ignore_ascii_case("PHP") {
+        let ver = parts.next()?.trim();
+        if !ver.is_empty() && ver.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false) {
+            return Some(ver.to_string());
+        }
+    }
+    None
+}
+
 impl AppState {
     pub fn new() -> Self {
         let root_path = detect_default_root_path();
+        let php_version = detect_php_version(&root_path);
         let mut logs = Vec::new();
         if is_unsafe_auto_create_dir(&root_path) && !has_himserv_binaries(&root_path) {
             logs.push(LogEntry {
@@ -249,6 +279,7 @@ impl AppState {
         }
         Self {
             root_path,
+            php_version,
             processes: HashMap::new(),
             logs,
         }
@@ -327,6 +358,8 @@ impl AppState {
         let any_running = services.iter().any(|s| s.running);
 
         SystemSnapshot {
+            app_version: env!("CARGO_PKG_VERSION").to_string(),
+            php_version: self.php_version.clone(),
             root_path: root.to_string_lossy().to_string(),
             services,
             all_running,

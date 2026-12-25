@@ -1,9 +1,10 @@
 use crate::config_generator::{ensure_portable_directories, resolve_apache_root, resolve_mysql_base};
 use crate::port_checker::{check_all_ports, PortCheckResult};
 use crate::process_manager::{
-    emit_status, is_unsafe_root_dir, push_log, reload_apache as pm_reload_apache,
-    save_root_path_config, start_service as pm_start_service, stop_service as pm_stop_service,
-    LogEntry, ServiceKind, SharedState, SystemSnapshot,
+    detect_php_version, emit_status, is_unsafe_root_dir, push_log,
+    reload_apache as pm_reload_apache, save_root_path_config,
+    start_service as pm_start_service, stop_service as pm_stop_service, LogEntry, ServiceKind,
+    SharedState, SystemSnapshot,
 };
 use std::path::PathBuf;
 use std::process::Command;
@@ -53,6 +54,7 @@ pub fn set_root_path(
             return Err("กรุณาหยุด Service ทั้งหมดก่อนเปลี่ยนโฟลเดอร์หลัก (Root Path)".to_string());
         }
         guard.root_path = new_root.clone();
+        guard.php_version = detect_php_version(&new_root);
     }
 
     save_root_path_config(&new_root);

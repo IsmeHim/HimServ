@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
+  AlertTriangle,
+  ArrowUpCircle,
   ChevronDown,
   ChevronUp,
   Database,
@@ -18,10 +20,39 @@ import {
   Square,
   Terminal,
   Trash2,
-  AlertTriangle,
   X,
 } from "lucide-react";
-import type { LogEntry, ServiceId, ServiceStatusInfo, SystemSnapshot } from "./types";
+import type {
+  LogEntry,
+  ServiceId,
+  ServiceStatusInfo,
+  SystemSnapshot,
+  UpdateInfo,
+} from "./types";
+
+const GITHUB_LATEST_RELEASE_API =
+  "https://api.github.com/repos/IsmeHim/HimServ/releases/latest";
+
+function isNewerVersion(latestTag: string, currentVersion: string): boolean {
+  const parse = (v: string) =>
+    v
+      .trim()
+      .replace(/^v/i, "")
+      .split("-")[0]
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+
+  const a = parse(latestTag);
+  const b = parse(currentVersion);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const av = a[i] ?? 0;
+    const bv = b[i] ?? 0;
+    if (av > bv) return true;
+    if (av < bv) return false;
+  }
+  return false;
+}
 
 const SERVICE_META: Record<
   ServiceId,
@@ -66,7 +97,9 @@ export default function App() {
   const [busyAll, setBusyAll] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  const updateCheckedRef = useRef(false);
 
   const loadInitialState = async () => {
     try {
@@ -108,6 +141,47 @@ export default function App() {
       unlistenStatus.then((fn) => fn()).catch(() => {});
     };
   }, []);
+
+  useEffect(() => {
+    if (!snapshot?.app_version || updateCheckedRef.current) return;
+    updateCheckedRef.current = true;
+
+    const currentVer = snapshot.app_version;
+    fetch(GITHUB_LATEST_RELEASE_API, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            tag_name?: string;
+            html_url?: string;
+            assets?: { name?: string; browser_download_url?: string }[];
+          } | null
+        ) => {
+          if (!data?.tag_name) return;
+          if (!isNewerVersion(data.tag_name, currentVer)) return;
+
+          const exeAsset = (data.assets ?? []).find((a) => {
+            const lower = (a.name ?? "").toLowerCase();
+            return lower.endsWith(".exe") && !lower.includes("setup");
+          });
+
+          setUpdateInfo({
+            latestVersion: data.tag_name.startsWith("v")
+              ? data.tag_name
+              : `v${data.tag_name}`,
+            downloadUrl:
+              exeAsset?.browser_download_url ??
+              data.html_url ??
+              "https://github.com/IsmeHim/HimServ/releases/latest",
+          });
+        }
+      )
+      .catch(() => {
+        // Silent ignore when offline
+      });
+  }, [snapshot?.app_version]);
 
   useEffect(() => {
     if (logOpen && logEndRef.current) {
@@ -234,10 +308,15 @@ export default function App() {
             </div>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <h1 className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-indigo-100 to-emerald-200 bg-clip-text text-transparent">
                   HimServ
                 </h1>
+                {snapshot?.app_version && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25">
+                    v{snapshot.app_version}
+                  </span>
+                )}
                 <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
                   Portable
                 </span>
@@ -256,25 +335,38 @@ export default function App() {
             </div>
           </div>
 
-          {/* Primary Start All / Stop All Button */}
-          <button
-            onClick={handleToggleAll}
-            disabled={busyAll || !snapshot}
-            className={`btn-tactile shrink-0 flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold tracking-wide cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-              anyRunning
-                ? "bg-gradient-to-b from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500 text-white shadow-[0_3px_0_#9f1239,0_8px_20px_rgba(244,63,94,0.28)] active:shadow-none"
-                : "bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 shadow-[0_3px_0_#065f46,0_8px_20px_rgba(16,185,129,0.28)] active:shadow-none"
-            }`}
-          >
-            {busyAll ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : anyRunning ? (
-              <Square className="w-3.5 h-3.5 fill-current" />
-            ) : (
-              <Play className="w-3.5 h-3.5 fill-current" />
+          {/* Right Header Buttons: Optional Update Pill + Primary Start/Stop All */}
+          <div className="flex items-center gap-2 shrink-0">
+            {updateInfo && (
+              <button
+                onClick={() => handleOpenUrl(updateInfo.downloadUrl)}
+                title={`มีเวอร์ชันใหม่ ${updateInfo.latestVersion} — คลิกเพื่อดาวน์โหลดอัปเดต`}
+                className="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[11px] font-bold bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-[0_3px_0_#9a3412,0_6px_16px_rgba(249,115,22,0.28)] active:shadow-none cursor-pointer"
+              >
+                <ArrowUpCircle className="w-3.5 h-3.5" />
+                <span>อัปเดต {updateInfo.latestVersion}</span>
+              </button>
             )}
-            <span>{anyRunning ? "Stop All" : "Start All"}</span>
-          </button>
+
+            <button
+              onClick={handleToggleAll}
+              disabled={busyAll || !snapshot}
+              className={`btn-tactile shrink-0 flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold tracking-wide cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                anyRunning
+                  ? "bg-gradient-to-b from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500 text-white shadow-[0_3px_0_#9f1239,0_8px_20px_rgba(244,63,94,0.28)] active:shadow-none"
+                  : "bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 shadow-[0_3px_0_#065f46,0_8px_20px_rgba(16,185,129,0.28)] active:shadow-none"
+              }`}
+            >
+              {busyAll ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : anyRunning ? (
+                <Square className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
+              <span>{anyRunning ? "Stop All" : "Start All"}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -370,7 +462,11 @@ export default function App() {
                   </div>
 
                   <p className="text-[11px] text-slate-400 truncate">
-                    {meta.subtitle}
+                    {svc.id === "apache"
+                      ? snapshot?.php_version
+                        ? `HTTP Web Server + PHP ${snapshot.php_version}`
+                        : "HTTP Web Server + PHP"
+                      : meta.subtitle}
                   </p>
                 </div>
               </div>

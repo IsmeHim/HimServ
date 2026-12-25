@@ -84,7 +84,13 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
     $true
 )
 
+# Copy standalone updater executable alongside the ZIP for existing users
+$standaloneExe = Join-Path $releaseRoot "himserv.exe"
+Copy-Item -Path $exePath -Destination $standaloneExe -Force
+
 $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
+$exeSizeMB = [math]::Round((Get-Item $standaloneExe).Length / 1MB, 2)
 Write-Host ""
 Write-Host "สำเร็จ! สร้างไฟล์พร้อมอัปโหลดขึ้น GitHub Releases เรียบร้อยแล้ว:" -ForegroundColor Green
-Write-Host "  $zipPath ($sizeMB MB)" -ForegroundColor White
+Write-Host "  1. ตัวเต็มสำหรับผู้ใช้ใหม่ : $zipPath ($sizeMB MB)" -ForegroundColor White
+Write-Host "  2. ตัวอัปเดตสำหรับผู้ใช้เดิม: $standaloneExe ($exeSizeMB MB)" -ForegroundColor Cyan
