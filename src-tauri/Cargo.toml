@@ -1,6 +1,6 @@
 [package]
 name = "himserv"
-version = "1.1.0"
+version = "1.2.0"
 description = "HimServ — Portable Local Web Development Control Panel for Windows"
 authors = ["HimServ"]
 edition = "2021"

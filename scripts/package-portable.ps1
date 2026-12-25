@@ -53,9 +53,10 @@ New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "data\mysql") | O
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "www") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "logs") | Out-Null
 
-# Copy release executable & README
+# Copy release executable, README, and default Localhost Dashboard
 Copy-Item -Path $exePath -Destination (Join-Path $stageDir "himserv.exe") -Force
 Copy-Item -Path (Join-Path $projectRoot "README.md") -Destination (Join-Path $stageDir "README.md") -Force
+Copy-Item -Path (Join-Path $projectRoot "src-tauri\src\templates\welcome_index.php") -Destination (Join-Path $stageDir "www\index.php") -Force
 
 # 3. Copy runtime binaries (bin/ and etc/apps/phpMyAdmin) without personal data or logs
 Write-Host "[3/4] Copying runtime binaries from $SourceRoot..." -ForegroundColor Yellow

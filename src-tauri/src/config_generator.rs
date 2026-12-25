@@ -31,43 +31,12 @@ pub fn ensure_portable_directories(root: &Path) -> Result<Vec<String>, String> {
         }
     }
 
-    // Create a friendly starter welcome page if /www is empty
+    // Create the interactive HimServ Localhost Dashboard if /www has no index file yet
     let www_dir = root.join("www");
     let index_php = www_dir.join("index.php");
     let index_html = www_dir.join("index.html");
     if !index_php.exists() && !index_html.exists() {
-        let welcome_php = r#"<?php
-$phpVersion = phpversion();
-?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8">
-  <title>HimServ — Local Development Ready</title>
-  <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; display: grid; place-items: center; min-height: 100vh; }
-    .card { background: #161b22; border: 1px solid #30363d; border-radius: 16px; padding: 2rem 2.5rem; max-width: 480px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
-    h1 { margin: 0 0 0.5rem; font-size: 1.75rem; background: linear-gradient(90deg, #818cf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    p { color: #8b949e; line-height: 1.6; }
-    .badge { display: inline-block; margin-top: 0.75rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(52, 211, 153, 0.12); color: #34d399; font-family: monospace; font-size: 0.875rem; border: 1px solid rgba(52, 211, 153, 0.3); }
-    .links { margin-top: 1.5rem; display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
-    a { text-decoration: none; color: #c9d1d9; background: #21262d; border: 1px solid #30363d; padding: 0.5rem 1rem; border-radius: 10px; font-size: 0.875rem; }
-    a:hover { border-color: #818cf8; color: #fff; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>HimServ พร้อมใช้งานแล้ว!</h1>
-    <p>Apache + PHP ทำงานปกติ วางโปรเจกต์ของคุณไว้ในโฟลเดอร์ <code>/www</code> ได้เลย</p>
-    <div class="badge">PHP <?= htmlspecialchars($phpVersion) ?></div>
-    <div class="links">
-      <a href="/phpmyadmin">phpMyAdmin</a>
-      <a href="http://127.0.0.1:8025" target="_blank">Mailpit Inbox</a>
-    </div>
-  </div>
-</body>
-</html>
-"#;
+        let welcome_php = include_str!("templates/welcome_index.php");
         let _ = fs::write(&index_php, welcome_php);
     }
 

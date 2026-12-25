@@ -37,7 +37,7 @@ function isNewerVersion(latestTag: string, currentVersion: string): boolean {
   const parse = (v: string) =>
     v
       .trim()
-      .replace(/^v/i, "")
+      .replace(/^v\.?/i, "")
       .split("-")[0]
       .split(".")
       .map((n) => parseInt(n, 10) || 0);
